@@ -14,6 +14,7 @@ body {
   z-index: 10;
   border-top: 1px solid $light-grey;
   a {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -22,46 +23,58 @@ body {
     // 44px hit area (WCAG target size) around a 22px icon.
     width: 44px;
     height: 44px;
-    background-size: 22px;
-    background-repeat: no-repeat;
-    background-position: center;
+    // The icon color follows the link color, so the active state is just a
+    // color change (further down) instead of a second SVG file.
+    color: $dark-grey;
+    // The icon is a mask filled with the current color. Masking ignores the
+    // SVG's own fill and only uses its shape, so one file covers every state.
+    &::before {
+      content: "";
+      width: 22px;
+      height: 22px;
+      background-color: currentColor;
+      -webkit-mask: var(--icon) center / 22px no-repeat;
+      mask: var(--icon) center / 22px no-repeat;
+    }
     &.home {
-      background-image: url("icons/home.svg");
+      --icon: url("icons/home.svg");
     }
     &.partners {
-      background-image: url("icons/users.svg");
+      --icon: url("icons/users.svg");
     }
     &.events {
-      background-image: url("icons/calendar.svg");
+      --icon: url("icons/calendar.svg");
     }
     &.messages {
-      background-image: url("icons/message.svg");
-    }
-    &.messages.new {
-      background-image: url("icons/message-new.svg");
+      --icon: url("icons/message.svg");
     }
     &.notifications {
-      background-image: url("icons/bell.svg");
-    }
-    &.notifications.new {
-      background-image: url("icons/bell-new.svg");
+      --icon: url("icons/bell.svg");
     }
   }
 }
-body.pages .footer a.home {
-  background-image: url("icons/home-active.svg");
+
+// Unread badge: a pure-CSS dot at the icon's top-right, replacing the -new
+// SVG variants.
+.footer a.messages.new::after,
+.footer a.notifications.new::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: $main-purple;
 }
+
+// Active page: recolor the icon, no -active file needed.
+body.pages .footer a.home,
 body.partners .footer a.partners,
 body.users .footer a.partners,
-body.reviews .footer a.partners {
-  background-image: url("icons/users-active.svg");
-}
-body.events .footer a.events {
-  background-image: url("icons/calendar-active.svg");
-}
-body.chatrooms .footer a.messages {
-  background-image: url("icons/message-active.svg");
-}
+body.reviews .footer a.partners,
+body.events .footer a.events,
+body.chatrooms .footer a.messages,
 body.notifications .footer a.notifications {
-  background-image: url("icons/bell-active.svg");
+  color: $main-purple;
 }
