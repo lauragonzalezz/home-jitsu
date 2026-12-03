@@ -58,6 +58,7 @@ class User < ApplicationRecord
     list.compact.uniq
   end
   has_many :messages
+  has_many :chatroom_reads, dependent: :destroy
   has_many :notifications, as: :recipient, dependent: :destroy, class_name: "Noticed::Notification"
 
   def unread_notifications

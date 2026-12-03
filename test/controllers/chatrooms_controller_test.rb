@@ -50,6 +50,23 @@ class ChatroomsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil error["hidden"]
   end
 
+  test "show renders a New messages divider above the first unread message" do
+    # alice has an unread message from bob (reply_from_bob), so the divider shows.
+    get chatroom_path(@chatroom)
+    assert_response :success
+
+    assert_select ".new-messages-divider[role=separator][aria-label=?]", "New messages"
+    assert_select "[data-chatroom-subscription-target=divider]", 1
+  end
+
+  test "opening the room marks it read, so reopening shows no divider" do
+    get chatroom_path(@chatroom)
+    assert_select ".new-messages-divider", 1
+
+    get chatroom_path(@chatroom)
+    assert_select ".new-messages-divider", 0
+  end
+
   test "show is forbidden for a user who is not in the room" do
     sign_in @carol
     get chatroom_path(@chatroom)

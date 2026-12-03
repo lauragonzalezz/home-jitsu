@@ -1,10 +1,14 @@
 class ChatroomsController < ApplicationController
   def show
     @chatroom = Chatroom.find(params[:id])
+    authorize @chatroom
     @messages = @chatroom.messages.order("messages.created_at asc")
     @message = Message.new
+    # Read the boundary before marking the room read, so the "New messages"
+    # divider lands on the first message this user hadn't seen.
+    @first_unread_message_id = @chatroom.first_unread_message_for(current_user)&.id
+    @chatroom.mark_read_for(current_user)
     set_notifications_to_read
-    authorize @chatroom
   end
 
   def create

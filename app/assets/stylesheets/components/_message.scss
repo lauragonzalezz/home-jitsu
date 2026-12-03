@@ -30,3 +30,26 @@
     color: $white;
   }
 }
+
+// "New messages" boundary: a centered label with a rule on each side, shown
+// above the first unread message when a conversation is opened.
+.new-messages-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  color: $main-purple;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: $main-purple;
+    opacity: 0.4;
+  }
+}

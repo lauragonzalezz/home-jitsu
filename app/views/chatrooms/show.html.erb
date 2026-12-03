@@ -14,6 +14,12 @@
         message: "Say hi to #{other_user.first_name} to get started." %>
     <% end %>
     <% @messages.each do |message| %>
+      <% if message.id == @first_unread_message_id %>
+        <div class="new-messages-divider" role="separator" aria-label="New messages"
+          data-chatroom-subscription-target="divider">
+          <span>New messages</span>
+        </div>
+      <% end %>
       <%= render "messages/message", message: message, sent: message.sender?(current_user) %>
     <% end %>
   </div>
