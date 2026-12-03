@@ -105,6 +105,8 @@ class ChatroomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "a.card-box[href=?]", chatroom_path(@chatroom)
+    # The card is tagged with its chatroom id so a live broadcast can find it.
+    assert_select "a.card-box[data-chatroom-id=?]", @chatroom.id.to_s
     assert_select ".empty-state", 0
   end
 

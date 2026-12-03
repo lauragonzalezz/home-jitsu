@@ -28,13 +28,19 @@ class MessagesController < ApplicationController
     params.require(:message).permit(:content)
   end
 
-  # Light the footer Messages badge live for the other participant(s). The
-  # payload carries the chatroom id so a recipient who already has this room
-  # open can ignore it (they are reading the message, not missing it).
+  # Notify the other participant(s) live. The payload lights the footer Messages
+  # badge (unless they already have this room open, see notifications_controller)
+  # and carries the conversation card rendered from the recipient's perspective,
+  # so the my_messages list updates in place instead of waiting for a reload.
   def broadcast_messages_badge
     recipients = @message.joined_users.reject { |user| user == current_user }
     recipients.each do |recipient|
-      NotificationsChannel.broadcast_to(recipient, badge: "messages", chatroom_id: @chatroom.id)
+      NotificationsChannel.broadcast_to(
+        recipient,
+        badge: "messages",
+        chatroom_id: @chatroom.id,
+        card: render_to_string(partial: "chatrooms/chat", locals: { chat: @chatroom, user: recipient })
+      )
     end
   end
 end

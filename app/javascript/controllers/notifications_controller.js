@@ -23,6 +23,12 @@ export default class extends Controller {
   }
 
   #markUnread(data) {
+    // Let the my_messages list (if it's on screen) refresh the matching
+    // conversation card from the broadcast, whether or not the badge lights.
+    if (data.badge === "messages" && data.card) {
+      document.dispatchEvent(new CustomEvent("conversations:message", { detail: data }))
+    }
+
     // A new message in the room we're already viewing isn't "unread" to us, so
     // don't light the Messages badge for it.
     if (data.badge === "messages" && this.#viewingChatroom(data.chatroom_id)) return

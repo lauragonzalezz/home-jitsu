@@ -1,13 +1,21 @@
+<%#
+  One conversation row for the my_messages list. `user` is whose perspective the
+  row is rendered for (the unread dot and the "You:" prefix depend on it); it
+  defaults to current_user for the page render, and the live broadcast passes the
+  recipient so the card matches what that person would see on reload.
+%>
+<% user = local_assigns[:user] || current_user %>
 <%
-#Find the last message (changed to .first since we are descending the order in the controller)
-last_message = chat.messages.first
+# Newest message. max_by works on the preloaded array in the list (no extra
+# query) and still resolves correctly when the card is rendered on its own.
+last_message = chat.messages.max_by(&:created_at)
 if last_message
 %>
-  <%= link_to chatroom_path(chat), class: "card-box bg-white" do %>
+  <%= link_to chatroom_path(chat), class: "card-box bg-white", data: { chatroom_id: chat.id } do %>
     <div class="d-flex card-grid">
       <%
       #Find the other user
-      chat_ids = chat.name.scan(/\d+/).map(&:to_i) - [current_user.id]
+      chat_ids = chat.name.scan(/\d+/).map(&:to_i) - [user.id]
       other_user = User.find(chat_ids[0])
       %>
       <% if other_user.photo.key %>
@@ -18,13 +26,13 @@ if last_message
       <div class="flex-grow-1">
         <p class="m-0"><strong><%= other_user.first_name %> <%= other_user.last_name %></strong></p>
         <small>
-          <% if last_message.user == current_user %>You:<% end %>
+          <% if last_message.user == user %>You:<% end %>
           <%= last_message.content %>
         </small>
       </div>
       <div>
         <small class="text-nowrap"><%= last_message.created_at.strftime("%b %e") %></small>
-        <% if chat.unread_messages_for(current_user).exists? %>
+        <% if chat.unread_messages_for(user).exists? %>
           <span class="purple-circle" aria-hidden="true"></span>
           <span class="visually-hidden">Unread messages</span>
         <% end %>
