@@ -4,14 +4,14 @@ import { createConsumer } from "@rails/actioncable"
 // Connects to data-controller="chatroom-subscription"
 export default class extends Controller {
   static values = { chatroomId: Number, currentUserId: Number }
-  static targets = ["messages", "input", "button", "error"]
+  static targets = ["messages", "input", "button", "error", "divider"]
 
   connect() {
     this.channel = createConsumer().subscriptions.create(
       { channel: "ChatroomChannel", id: this.chatroomIdValue },
       { received: data => this.#insertMessageAndScrollDown(data) }
     )
-    this.#scrollToBottom()
+    this.#scrollToStart()
     this.#syncButton()
   }
 
@@ -48,10 +48,31 @@ export default class extends Controller {
     this.buttonTarget.disabled = this.inputTarget.value.trim() === ""
   }
 
+  // On open, land on the "New messages" divider if there is one, so the user
+  // sees where the unread messages begin; otherwise scroll to the bottom.
+  #scrollToStart() {
+    if (this.hasDividerTarget) {
+      this.#scrollToDivider()
+    } else {
+      this.#scrollToBottom()
+    }
+  }
+
   #scrollToBottom() {
     // Wait a frame so the messages have laid out before we measure scrollHeight.
     requestAnimationFrame(() => {
       this.messagesTarget.scrollTo(0, this.messagesTarget.scrollHeight)
+    })
+  }
+
+  #scrollToDivider() {
+    requestAnimationFrame(() => {
+      const container = this.messagesTarget
+      const offset = this.dividerTarget.getBoundingClientRect().top -
+        container.getBoundingClientRect().top
+      // Nudge up a little so the previous message peeks above the divider and
+      // the first unread message sits right below it.
+      container.scrollTop += offset - 24
     })
   }
 
