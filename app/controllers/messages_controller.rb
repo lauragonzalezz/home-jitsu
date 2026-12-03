@@ -11,8 +11,10 @@ class MessagesController < ApplicationController
         message: render_to_string(partial: "message", locals: { message: @message }),
         sender_id: @message.user.id
       )
-      notify_recipient
-      set_message_notifications_as_read
+      # Sending counts as reading: advance my marker to my own message so any
+      # earlier unread in this room clears.
+      @chatroom.mark_read_for(current_user)
+      broadcast_messages_badge
       head :ok
     else
       @messages = @chatroom.messages.order("messages.created_at asc")
@@ -26,18 +28,19 @@ class MessagesController < ApplicationController
     params.require(:message).permit(:content)
   end
 
-  def notify_recipient
-    users_in_room = @message.joined_users
-    users_in_room.each do |user|
-      next if user.eql?(current_user)
-
-      notification = MessageNotification.with(message: @message.content, record: @message.chatroom, type: "message")
-      notification.deliver(user)
+  # Notify the other participant(s) live. The payload lights the footer Messages
+  # badge (unless they already have this room open, see notifications_controller)
+  # and carries the conversation card rendered from the recipient's perspective,
+  # so the my_messages list updates in place instead of waiting for a reload.
+  def broadcast_messages_badge
+    recipients = @message.joined_users.reject { |user| user == current_user }
+    recipients.each do |recipient|
+      NotificationsChannel.broadcast_to(
+        recipient,
+        badge: "messages",
+        chatroom_id: @chatroom.id,
+        card: render_to_string(partial: "chatrooms/chat", locals: { chat: @chatroom, user: recipient })
+      )
     end
-  end
-
-  def set_message_notifications_as_read
-    notifications = @chatroom.notifications_as_chatroom.where(recipient: current_user).unread
-    notifications.update_all(read_at: Time.zone.now)
   end
 end

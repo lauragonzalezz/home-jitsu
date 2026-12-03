@@ -74,6 +74,21 @@ class ChatroomsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "You're not allowed to do that.", flash[:alert]
   end
 
+  test "read marks the room read without rendering it" do
+    assert @chatroom.unread_messages_for(@alice).exists?
+
+    patch read_chatroom_path(@chatroom)
+    assert_response :ok
+
+    assert_not @chatroom.unread_messages_for(@alice).exists?
+  end
+
+  test "read is forbidden for a user who is not in the room" do
+    sign_in @carol
+    patch read_chatroom_path(@chatroom)
+    assert_redirected_to root_path
+  end
+
   test "show renders an empty state when the conversation has no messages" do
     ids = [ @alice.id, @carol.id ].sort
     empty_room = Chatroom.create!(name: "private_#{ids[0]}_#{ids[1]}_")
@@ -90,6 +105,8 @@ class ChatroomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "a.card-box[href=?]", chatroom_path(@chatroom)
+    # The card is tagged with its chatroom id so a live broadcast can find it.
+    assert_select "a.card-box[data-chatroom-id=?]", @chatroom.id.to_s
     assert_select ".empty-state", 0
   end
 

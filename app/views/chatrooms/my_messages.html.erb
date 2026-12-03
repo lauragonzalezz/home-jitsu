@@ -1,14 +1,22 @@
+<%# Don't restore this page from Turbo's snapshot cache on back/forward: the
+    unread dots and ordering must reflect the server after you read a
+    conversation, not the stale DOM from before you opened it. %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
 <h1>Messages</h1>
-<div class="component-container">
-  <% conversations = @chatrooms.select { |chat| chat.messages.any? } %>
-  <% if conversations.any? %>
+<div class="component-container" data-controller="conversation-list">
+  <div data-conversation-list-target="list">
+    <% conversations = @chatrooms.select { |chat| chat.messages.any? } %>
     <% conversations.each do |chat| %>
       <%= render "chat", chat: chat %>
     <% end %>
-  <% else %>
-    <%= render "shared/empty_state",
-      icon: "message.svg",
-      title: "No conversations yet",
-      message: "Message a partner from their profile to start chatting." %>
-  <% end %>
+    <% if conversations.empty? %>
+      <%= render "shared/empty_state",
+        icon: "message.svg",
+        title: "No conversations yet",
+        message: "Message a partner from their profile to start chatting." %>
+    <% end %>
+  </div>
 </div>

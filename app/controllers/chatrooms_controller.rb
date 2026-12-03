@@ -8,7 +8,6 @@ class ChatroomsController < ApplicationController
     # divider lands on the first message this user hadn't seen.
     @first_unread_message_id = @chatroom.first_unread_message_for(current_user)&.id
     @chatroom.mark_read_for(current_user)
-    set_notifications_to_read
   end
 
   def create
@@ -18,8 +17,18 @@ class ChatroomsController < ApplicationController
     redirect_to chatroom_path(@chatroom)
   end
 
+  # Advance the user's read marker without rendering the room. Called from the
+  # open chat when a live message arrives, so unread stays accurate (the badge
+  # and conversation dots clear) while the user is already looking at it.
+  def read
+    @chatroom = Chatroom.find(params[:id])
+    authorize @chatroom, :show?
+    @chatroom.mark_read_for(current_user)
+    head :ok
+  end
+
   def my_messages
-    @chatrooms = Chatroom.where("name LIKE ?", "%_#{current_user.id}_%").includes(:messages).order("messages.created_at DESC")
+    @chatrooms = current_user.chatrooms.includes(:messages).order("messages.created_at DESC")
     authorize @chatrooms
   end
 
@@ -27,10 +36,5 @@ class ChatroomsController < ApplicationController
 
   def chatroom_params
     params.permit(:name)
-  end
-
-  def set_notifications_to_read
-    notifications = @chatroom.notifications_as_chatroom.where(recipient: current_user).unread
-    notifications.update_all(read_at: Time.zone.now)
   end
 end

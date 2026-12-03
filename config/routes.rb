@@ -17,6 +17,7 @@ Rails.application.routes.draw do
 
   resources :chatrooms, only: %i[show create] do
     resources :messages, only: :create
+    patch :read, on: :member
   end
 
   root to: "pages#home"

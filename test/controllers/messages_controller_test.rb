@@ -27,6 +27,32 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "create notifies the recipient with the badge and a rerendered card" do
+    bob = users(:bob)
+    broadcasts = capture_broadcasts(NotificationsChannel.broadcasting_for(bob)) do
+      post chatroom_messages_path(@chatroom), params: { message: { content: "Oss" } }
+    end
+
+    assert_equal 1, broadcasts.size
+    payload = broadcasts.first
+    assert_equal "messages", payload["badge"]
+    assert_equal @chatroom.id, payload["chatroom_id"]
+    # The card is rendered from bob's perspective: it carries the new message and
+    # the unread dot, and links back to this conversation.
+    assert_includes payload["card"], "data-chatroom-id=\"#{@chatroom.id}\""
+    assert_includes payload["card"], "Oss"
+    assert_includes payload["card"], "purple-circle"
+  end
+
+  test "create marks the room read for the sender" do
+    # The fixture leaves bob's reply unread for alice; sending clears it.
+    assert @chatroom.unread_messages_for(@alice).exists?
+
+    post chatroom_messages_path(@chatroom), params: { message: { content: "On my way" } }
+
+    assert_not @chatroom.unread_messages_for(@alice).exists?
+  end
+
   test "create rejects a blank message without saving" do
     assert_no_difference -> { @chatroom.messages.count } do
       post chatroom_messages_path(@chatroom), params: { message: { content: "" } }

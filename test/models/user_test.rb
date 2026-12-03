@@ -76,4 +76,27 @@ class UserTest < ActiveSupport::TestCase
   test "distance_to measures from the user's coordinates" do
     assert_equal 0, users(:alice).distance_to([ users(:alice).latitude, users(:alice).longitude ])
   end
+
+  test "unread_messages? is true when another user's message is past the read marker" do
+    alice = users(:alice)
+    # The fixture room has bob's reply, which alice hasn't read yet.
+    assert alice.unread_messages?
+
+    chatrooms(:alice_bob).mark_read_for(alice)
+    assert_not alice.unread_messages?
+  end
+
+  test "unread_messages? ignores the user's own messages" do
+    alice = users(:alice)
+    chatrooms(:alice_bob).mark_read_for(alice)
+    chatrooms(:alice_bob).messages.create!(user: alice, content: "still me")
+
+    assert_not alice.unread_messages?
+  end
+
+  test "chatrooms returns only the rooms the user is in" do
+    alice = users(:alice)
+    assert_includes alice.chatrooms, chatrooms(:alice_bob)
+    assert_not_includes users(:carol).chatrooms, chatrooms(:alice_bob)
+  end
 end

@@ -3,7 +3,7 @@ import { createConsumer } from "@rails/actioncable"
 
 // Connects to data-controller="chatroom-subscription"
 export default class extends Controller {
-  static values = { chatroomId: Number, currentUserId: Number }
+  static values = { chatroomId: Number, currentUserId: Number, readUrl: String }
   static targets = ["messages", "input", "button", "error", "divider"]
 
   connect() {
@@ -86,7 +86,21 @@ export default class extends Controller {
     this.messagesTarget.insertAdjacentHTML("beforeend", data.message)
     if (data.sender_id === this.currentUserIdValue) {
       this.messagesTarget.lastElementChild.classList.add("sent")
+    } else {
+      // A message from the other person, and we're looking at it: mark the room
+      // read so the footer badge and conversation dot don't light for it.
+      this.#markRead()
     }
     this.#scrollToBottom()
+  }
+
+  #markRead() {
+    if (!this.hasReadUrlValue) return
+
+    const token = document.querySelector("meta[name='csrf-token']")?.content
+    fetch(this.readUrlValue, {
+      method: "PATCH",
+      headers: { "X-CSRF-Token": token, "Accept": "text/plain" },
+    })
   }
 }

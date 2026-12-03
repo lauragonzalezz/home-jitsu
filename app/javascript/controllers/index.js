@@ -19,6 +19,9 @@ application.register("auto-submit", AutoSubmitController)
 import ChatroomSubscriptionController from "./chatroom_subscription_controller"
 application.register("chatroom-subscription", ChatroomSubscriptionController)
 
+import ConversationListController from "./conversation_list_controller"
+application.register("conversation-list", ConversationListController)
+
 import HistoryBackController from "./history_back_controller"
 application.register("history-back", HistoryBackController)
 
