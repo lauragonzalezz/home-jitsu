@@ -8,7 +8,6 @@ class NotificationBroadcastTest < ActiveSupport::TestCase
     assert_equal "notifications", PartnerNotification.new.badge
     assert_equal "notifications", GuestNotification.new.badge
     assert_equal "notifications", ReviewNotification.new.badge
-    assert_equal "messages", MessageNotification.new.badge
   end
 
   test "delivering a notification broadcasts the badge to the recipient's stream" do

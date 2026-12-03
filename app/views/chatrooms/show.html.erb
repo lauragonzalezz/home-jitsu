@@ -4,7 +4,8 @@
 <div class="chatroom"
   data-controller="chatroom-subscription"
   data-chatroom-subscription-chatroom-id-value="<%= @chatroom.id %>"
-  data-chatroom-subscription-current-user-id-value="<%= current_user.id %>">
+  data-chatroom-subscription-current-user-id-value="<%= current_user.id %>"
+  data-chatroom-subscription-read-url-value="<%= read_chatroom_path(@chatroom) %>">
 
   <div class="messages" data-chatroom-subscription-target="messages">
     <% if @messages.empty? %>

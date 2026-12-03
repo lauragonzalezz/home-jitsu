@@ -23,6 +23,10 @@ export default class extends Controller {
   }
 
   #markUnread(data) {
+    // A new message in the room we're already viewing isn't "unread" to us, so
+    // don't light the Messages badge for it.
+    if (data.badge === "messages" && this.#viewingChatroom(data.chatroom_id)) return
+
     const link = data.badge === "messages"
       ? (this.hasMessagesTarget ? this.messagesTarget : null)
       : (this.hasNotificationsTarget ? this.notificationsTarget : null)
@@ -34,5 +38,15 @@ export default class extends Controller {
     label.className = "visually-hidden"
     label.textContent = " (unread)"
     link.appendChild(label)
+  }
+
+  // Is the chatroom that triggered this badge the one open on the page right
+  // now? The open chat carries its id on the chatroom-subscription controller.
+  #viewingChatroom(chatroomId) {
+    if (chatroomId == null) return false
+
+    const open = document.querySelector("[data-chatroom-subscription-chatroom-id-value]")
+    return open !== null &&
+      Number(open.dataset.chatroomSubscriptionChatroomIdValue) === chatroomId
   }
 }

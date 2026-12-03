@@ -27,6 +27,25 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "create lights the Messages badge on the recipient's stream" do
+    bob = users(:bob)
+    assert_broadcast_on(
+      NotificationsChannel.broadcasting_for(bob),
+      badge: "messages", chatroom_id: @chatroom.id
+    ) do
+      post chatroom_messages_path(@chatroom), params: { message: { content: "Oss" } }
+    end
+  end
+
+  test "create marks the room read for the sender" do
+    # The fixture leaves bob's reply unread for alice; sending clears it.
+    assert @chatroom.unread_messages_for(@alice).exists?
+
+    post chatroom_messages_path(@chatroom), params: { message: { content: "On my way" } }
+
+    assert_not @chatroom.unread_messages_for(@alice).exists?
+  end
+
   test "create rejects a blank message without saving" do
     assert_no_difference -> { @chatroom.messages.count } do
       post chatroom_messages_path(@chatroom), params: { message: { content: "" } }

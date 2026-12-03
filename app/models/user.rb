@@ -61,11 +61,31 @@ class User < ApplicationRecord
   has_many :chatroom_reads, dependent: :destroy
   has_many :notifications, as: :recipient, dependent: :destroy, class_name: "Noticed::Notification"
 
+  # The notifications center shows every unread notification. Chat unread is
+  # tracked separately in chatroom_reads (see #unread_messages?), not here.
   def unread_notifications
-    notifications.unread.reject { |notification| notification.params[:type] == "message" }
+    notifications.unread
   end
 
-  def unread_messages
-    notifications.unread.select { |notification| notification.params[:type] == "message" }
+  # Rooms this user is in. Membership is encoded in the room name (see
+  # ChatroomPolicy), so match on the id surrounded by underscores.
+  def chatrooms
+    Chatroom.where("name LIKE ?", "%_#{id}_%")
+  end
+
+  # Powers the footer Messages badge: true when any of the user's rooms holds a
+  # message from the other participant that is newer than the user's read marker
+  # (a null marker means nothing read yet, so every incoming message counts).
+  def unread_messages?
+    Message
+      .where(chatroom_id: chatrooms.select(:id))
+      .where.not(user_id: id)
+      .where(
+        "messages.id > COALESCE(" \
+        "(SELECT last_read_message_id FROM chatroom_reads " \
+        "WHERE chatroom_reads.chatroom_id = messages.chatroom_id " \
+        "AND chatroom_reads.user_id = ?), 0)", id
+      )
+      .exists?
   end
 end
