@@ -1,5 +1,6 @@
-// Heights of the fixed navbar and footer. Pages that size around them (chat
-// height, flash alert offset) derive from these so the numbers stay in sync.
-// (The remaining hard-coded 50px in navbar/search/footer are a separate cleanup.)
+// Heights of the fixed navbar and footer. Everything that sizes around them
+// derives from these so the numbers stay in sync: the navbar and footer
+// themselves, the chat height, the flash alert offset, and the advanced-search
+// overlay (which sits below the navbar and above the footer).
 $navbar-height: 50px;
 $footer-height: 50px;

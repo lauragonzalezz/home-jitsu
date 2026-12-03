@@ -1,10 +1,10 @@
 body {
-  padding-top: 50px;
+  padding-top: $navbar-height;
 }
 .navbar-lewagon {
   justify-content: space-between;
   background: white;
-  height: 50px;
+  height: $navbar-height;
   padding: 10px 0;
   align-items: center;
   border-bottom: 1px solid $light-grey;
