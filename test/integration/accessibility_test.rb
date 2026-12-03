@@ -118,4 +118,12 @@ class AccessibilityTest < ActionDispatch::IntegrationTest
     get edit_user_registration_path
     assert_select "h1", count: 1, text: "Edit my profile"
   end
+
+  # The reset-password page is reached signed-out (from the email link), so it's
+  # covered separately from the signed-in pages above.
+  test "the reset-password page exposes exactly one h1" do
+    get edit_user_password_path(reset_password_token: "sometoken")
+    assert_response :success
+    assert_select "h1", count: 1, text: "Change your password"
+  end
 end
