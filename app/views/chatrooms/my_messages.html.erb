@@ -1,3 +1,10 @@
+<%# Don't restore this page from Turbo's snapshot cache on back/forward: the
+    unread dots and ordering must reflect the server after you read a
+    conversation, not the stale DOM from before you opened it. %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
 <h1>Messages</h1>
 <div class="component-container" data-controller="conversation-list">
   <div data-conversation-list-target="list">
