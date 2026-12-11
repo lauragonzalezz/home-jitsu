@@ -1,6 +1,7 @@
 class MessagePolicy < ApplicationPolicy
+  # Posting follows the same rule as reading: participants only.
   def create?
-    true
+    ChatroomPolicy.new(user, record.chatroom).show?
   end
 
   class Scope < Scope

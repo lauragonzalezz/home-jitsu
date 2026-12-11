@@ -53,6 +53,17 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_not @chatroom.unread_messages_for(@alice).exists?
   end
 
+  test "create refuses a non-participant and broadcasts nothing" do
+    sign_in users(:carol)
+
+    assert_no_difference -> { @chatroom.messages.count } do
+      assert_no_broadcasts(ChatroomChannel.broadcasting_for(@chatroom)) do
+        post chatroom_messages_path(@chatroom), params: { message: { content: "Not my room" } }
+      end
+    end
+    assert_redirected_to root_path
+  end
+
   test "create rejects a blank message without saving" do
     assert_no_difference -> { @chatroom.messages.count } do
       post chatroom_messages_path(@chatroom), params: { message: { content: "" } }
