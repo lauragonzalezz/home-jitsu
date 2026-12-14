@@ -1,9 +1,15 @@
 require "test_helper"
 
 class MessagePolicyTest < ActiveSupport::TestCase
-  # Messages are currently open: any signed-in user may create one. This test
-  # pins that behavior so tightening it later is a deliberate, visible change.
-  test "any user can create a message" do
-    assert MessagePolicy.new(users(:alice), Message.new).create?
+  setup do
+    @chatroom = chatrooms(:alice_bob)
+  end
+
+  test "a participant can post in the chatroom" do
+    assert MessagePolicy.new(users(:alice), Message.new(chatroom: @chatroom)).create?
+  end
+
+  test "a non-participant cannot post in the chatroom" do
+    assert_not MessagePolicy.new(users(:carol), Message.new(chatroom: @chatroom)).create?
   end
 end
