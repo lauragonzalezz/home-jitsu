@@ -90,8 +90,7 @@ class ChatroomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "show renders an empty state when the conversation has no messages" do
-    ids = [ @alice.id, @carol.id ].sort
-    empty_room = Chatroom.create!(name: "private_#{ids[0]}_#{ids[1]}_")
+    empty_room = create_chatroom(@alice, @carol)
 
     get chatroom_path(empty_room)
     assert_response :success
@@ -108,6 +107,42 @@ class ChatroomsControllerTest < ActionDispatch::IntegrationTest
     # The card is tagged with its chatroom id so a live broadcast can find it.
     assert_select "a.card-box[data-chatroom-id=?]", @chatroom.id.to_s
     assert_select ".empty-state", 0
+  end
+
+  test "my_messages does not show a stranger's conversation" do
+    strangers_room = create_chatroom(@bob, create_lookalike_of(@alice))
+    strangers_room.messages.create!(user: @bob, content: "Private to the lookalike")
+
+    get my_messages_path
+    assert_response :success
+
+    assert_select "a.card-box[href=?]", chatroom_path(strangers_room), 0
+    assert_no_match "Private to the lookalike", response.body
+  end
+
+  test "create opens a new room with the other user" do
+    assert_difference -> { Chatroom.count }, 1 do
+      post chatrooms_path, params: { user_id: @carol.id }
+    end
+
+    room = Chatroom.order(:id).last
+    assert_redirected_to chatroom_path(room)
+    assert room.member?(@alice)
+    assert room.member?(@carol)
+  end
+
+  test "create reuses the existing room instead of opening a second one" do
+    assert_no_difference -> { Chatroom.count } do
+      post chatrooms_path, params: { user_id: @bob.id }
+    end
+    assert_redirected_to chatroom_path(@chatroom)
+  end
+
+  test "create refuses a room with yourself" do
+    assert_no_difference -> { Chatroom.count } do
+      post chatrooms_path, params: { user_id: @alice.id }
+    end
+    assert_redirected_to root_path
   end
 
   test "my_messages shows an empty state when there are no conversations" do

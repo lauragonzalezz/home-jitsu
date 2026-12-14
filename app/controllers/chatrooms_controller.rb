@@ -10,10 +10,15 @@ class ChatroomsController < ApplicationController
     @chatroom.mark_read_for(current_user)
   end
 
+  # Open the conversation with another user, reusing the pair's room if it
+  # already exists (there is only ever one per pair).
   def create
-    @chatroom = Chatroom.new(chatroom_params)
+    other_user = User.find(params[:user_id])
+    @chatroom = Chatroom.between(current_user, other_user) ||
+                Chatroom.new(user_a: current_user, user_b: other_user)
     authorize @chatroom
-    @chatroom.save
+
+    @chatroom.save! if @chatroom.new_record?
     redirect_to chatroom_path(@chatroom)
   end
 
@@ -28,13 +33,7 @@ class ChatroomsController < ApplicationController
   end
 
   def my_messages
-    @chatrooms = current_user.chatrooms.includes(:messages).order("messages.created_at DESC")
+    @chatrooms = current_user.chatrooms.includes(:messages, :user_a, :user_b).order("messages.created_at DESC")
     authorize @chatrooms
-  end
-
-  private
-
-  def chatroom_params
-    params.permit(:name)
   end
 end

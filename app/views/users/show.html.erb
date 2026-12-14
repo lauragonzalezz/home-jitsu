@@ -65,7 +65,7 @@
         <% if @single_chatroom %>
           <%= link_to "Message", chatroom_path(@single_chatroom), class: "btn btn-primary d-block w-100" %>
         <% else %>
-          <%= button_to 'Message', {:controller => "chatrooms", :action => "create", :name => @chatroom_name} , {:method=>:post, class: "btn btn-primary d-block w-100", data: { turbo_submits_with: "Opening…" }}  %>
+          <%= button_to 'Message', chatrooms_path(user_id: @user.id) , {:method=>:post, class: "btn btn-primary d-block w-100", data: { turbo_submits_with: "Opening…" }}  %>
         <% end %>
         <% if @partner.nil? %>
           <%= button_to 'Add Partner', {:controller => "partners", :action => "create", :requester_id => current_user.id, :requestee_id=> @user.id} , {:method=>:post, class: "btn btn-primary d-block w-100", data: { turbo_submits_with: "Sending…" }}  %>

@@ -9,9 +9,6 @@ class Message < ApplicationRecord
   end
 
   def joined_users
-    room = self.chatroom.name
-    ids = room.scan(/\d+/).map(&:to_i)
-    users = ids.map { |id| User.find(id) }
-    users
+    chatroom.members
   end
 end

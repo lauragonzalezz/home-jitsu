@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_03_205517) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_14_174633) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -58,6 +58,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_205517) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_a_id", null: false
+    t.bigint "user_b_id", null: false
+    t.index ["user_a_id", "user_b_id"], name: "index_chatrooms_on_user_a_id_and_user_b_id", unique: true
+    t.index ["user_b_id"], name: "index_chatrooms_on_user_b_id"
+    t.check_constraint "user_a_id < user_b_id", name: "chatrooms_members_ordered"
   end
 
   create_table "events", force: :cascade do |t|
@@ -338,6 +343,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_205517) do
   add_foreign_key "chatroom_reads", "chatrooms"
   add_foreign_key "chatroom_reads", "messages", column: "last_read_message_id"
   add_foreign_key "chatroom_reads", "users"
+  add_foreign_key "chatrooms", "users", column: "user_a_id"
+  add_foreign_key "chatrooms", "users", column: "user_b_id"
   add_foreign_key "messages", "chatrooms"
   add_foreign_key "messages", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

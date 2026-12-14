@@ -575,11 +575,11 @@ p "Created partner lists for the four team members"
 
 p "Creating real chatrooms and messages"
 
-chat2 = Chatroom.create!(name: "private_#{ricky.id}_#{tsunami.id}_")
-chat3 = Chatroom.create!(name: "private_#{ricky.id}_#{jonathan.id}_")
-chat4 = Chatroom.create!(name: "private_#{laura.id}_#{tsunami.id}_")
-chat5 = Chatroom.create!(name: "private_#{laura.id}_#{jonathan.id}_")
-chat6 = Chatroom.create!(name: "private_#{tsunami.id}_#{jonathan.id}_")
+chat2 = Chatroom.create!(user_a: ricky, user_b: tsunami)
+chat3 = Chatroom.create!(user_a: ricky, user_b: jonathan)
+chat4 = Chatroom.create!(user_a: laura, user_b: tsunami)
+chat5 = Chatroom.create!(user_a: laura, user_b: jonathan)
+chat6 = Chatroom.create!(user_a: tsunami, user_b: jonathan)
 
 Message.create!(
   content: "Hey Ricky, I really like your style, would you like to spar sometime?",

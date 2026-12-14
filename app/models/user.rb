@@ -67,10 +67,9 @@ class User < ApplicationRecord
     notifications.unread
   end
 
-  # Rooms this user is in. Membership is encoded in the room name (see
-  # ChatroomPolicy), so match on the id surrounded by underscores.
+  # Rooms this user is in, as either member.
   def chatrooms
-    Chatroom.where("name LIKE ?", "%_#{id}_%")
+    Chatroom.for_user(self)
   end
 
   # Powers the footer Messages badge: true when any of the user's rooms holds a

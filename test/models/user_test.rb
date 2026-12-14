@@ -99,4 +99,20 @@ class UserTest < ActiveSupport::TestCase
     assert_includes alice.chatrooms, chatrooms(:alice_bob)
     assert_not_includes users(:carol).chatrooms, chatrooms(:alice_bob)
   end
+
+  test "chatrooms excludes a room whose member's id contains the user's id" do
+    alice = users(:alice)
+    strangers_room = create_chatroom(users(:bob), create_lookalike_of(alice))
+
+    assert_not_includes alice.chatrooms, strangers_room
+  end
+
+  test "unread_messages? ignores a stranger's room" do
+    alice = users(:alice)
+    chatrooms(:alice_bob).mark_read_for(alice)
+    strangers_room = create_chatroom(users(:bob), create_lookalike_of(alice))
+    strangers_room.messages.create!(user: users(:bob), content: "not for alice")
+
+    assert_not alice.unread_messages?
+  end
 end

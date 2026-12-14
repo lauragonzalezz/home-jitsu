@@ -1,10 +1,12 @@
 class ChatroomPolicy < ApplicationPolicy
   def show?
-    record.name.include? "_#{user.id}_"
+    record.member?(user)
   end
 
+  # Opening a room: the user must be one of its two members, and the other
+  # member must be someone else.
   def create?
-    true
+    record.member?(user) && record.user_a_id != record.user_b_id
   end
 
   def my_messages?
@@ -13,7 +15,7 @@ class ChatroomPolicy < ApplicationPolicy
 
   class Scope < Scope
     def resolve
-      scope.where("name LIKE '%_#{user.id}_%'")
+      scope.for_user(user)
     end
   end
 end
