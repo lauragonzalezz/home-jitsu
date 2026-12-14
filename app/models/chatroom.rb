@@ -1,13 +1,37 @@
 class Chatroom < ApplicationRecord
+  # The members are now user_a/user_b. The name column is kept until the next
+  # release drops it, so ignore it to make sure nothing still reads it.
+  self.ignored_columns += [ "name" ]
+
+  # A one-to-one conversation. Members are stored ordered (user_a_id <
+  # user_b_id) so a pair has exactly one room, enforced by a unique index and a
+  # check constraint.
+  belongs_to :user_a, class_name: "User"
+  belongs_to :user_b, class_name: "User"
   has_many :messages
   has_many :chatroom_reads, dependent: :destroy
 
-  def other_user(current_user)
-    room = self.name
-    ids = room.scan(/\d+/).map(&:to_i)
-    other_id = ids.select { |id| id != current_user.id }
-    user = User.find(other_id[0])
-    user
+  before_validation :order_members
+  validates :user_b_id, uniqueness: { scope: :user_a_id }
+  validate :members_are_different
+
+  scope :for_user, ->(user) { where(user_a: user).or(where(user_b: user)) }
+
+  def self.between(user1, user2)
+    low, high = [ user1.id, user2.id ].sort
+    find_by(user_a_id: low, user_b_id: high)
+  end
+
+  def members
+    [ user_a, user_b ]
+  end
+
+  def member?(user)
+    user.present? && [ user_a_id, user_b_id ].include?(user.id)
+  end
+
+  def other_user(user)
+    user.id == user_a_id ? user_b : user_a
   end
 
   # Messages from the other participant that the user has not seen yet: everything
@@ -31,5 +55,17 @@ class Chatroom < ApplicationRecord
 
     read = chatroom_reads.find_or_initialize_by(user_id: user.id)
     read.update!(last_read_message_id: latest.id)
+  end
+
+  private
+
+  def order_members
+    return unless user_a_id && user_b_id && user_a_id > user_b_id
+
+    self.user_a, self.user_b = user_b, user_a
+  end
+
+  def members_are_different
+    errors.add(:user_b, "can't be the same user") if user_a_id.present? && user_a_id == user_b_id
   end
 end

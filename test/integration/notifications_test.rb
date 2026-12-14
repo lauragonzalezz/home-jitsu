@@ -21,7 +21,7 @@ class NotificationsTest < ActionDispatch::IntegrationTest
   test "my_messages marks a conversation with unread messages" do
     alice = users(:alice)
     bob = users(:bob)
-    chatroom = Chatroom.create!(name: "private_#{[ alice.id, bob.id ].min}_#{[ alice.id, bob.id ].max}_")
+    chatroom = chatrooms(:alice_bob)
     # bob's message is unread for alice (she has no read marker yet), so the
     # conversation row carries the unread dot. Exercises _chat.html.erb.
     chatroom.messages.create!(user: bob, content: "oss")

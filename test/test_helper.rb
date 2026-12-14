@@ -17,7 +17,24 @@ class ActiveSupport::TestCase
   # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
   fixtures :all
 
-  # Add more helper methods to be used by all tests here...
+  # A one-to-one chatroom between two users.
+  def create_chatroom(user1, user2)
+    Chatroom.create!(user_a: user1, user_b: user2)
+  end
+
+  # A user whose id contains `user`'s id with a digit after it (7 -> 70).
+  # Membership used to be matched with SQL LIKE "%_<id>_%", where "_" is a
+  # wildcard, so this user's rooms leaked to `user`.
+  def create_lookalike_of(user)
+    attributes = users(:carol).attributes.slice(
+      "weight", "height", "belt", "years_of_experience", "address",
+      "gender", "training_style", "latitude", "longitude"
+    )
+    User.create!(attributes.merge(
+      id: user.id * 10, first_name: "Look", last_name: "Alike",
+      email: "lookalike-#{user.id}@example.com", password: "password123"
+    ))
+  end
 end
 
 class ActionDispatch::IntegrationTest

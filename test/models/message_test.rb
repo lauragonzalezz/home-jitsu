@@ -4,7 +4,7 @@ class MessageTest < ActiveSupport::TestCase
   setup do
     @alice = users(:alice)
     @bob = users(:bob)
-    @chatroom = Chatroom.create!(name: "chatroom_#{@alice.id}_#{@bob.id}_")
+    @chatroom = chatrooms(:alice_bob)
     @message = @chatroom.messages.create!(user: @alice, content: "hello")
   end
 
@@ -17,7 +17,7 @@ class MessageTest < ActiveSupport::TestCase
     assert_not @message.sender?(@bob)
   end
 
-  test "joined_users returns the users encoded in the chatroom name" do
-    assert_equal [ @alice, @bob ], @message.joined_users
+  test "joined_users returns both members of the chatroom" do
+    assert_equal [ @alice, @bob ].sort_by(&:id), @message.joined_users
   end
 end

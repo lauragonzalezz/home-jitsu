@@ -13,11 +13,7 @@ if last_message
 %>
   <%= link_to chatroom_path(chat), class: "card-box bg-white", data: { chatroom_id: chat.id } do %>
     <div class="d-flex card-grid">
-      <%
-      #Find the other user
-      chat_ids = chat.name.scan(/\d+/).map(&:to_i) - [user.id]
-      other_user = User.find(chat_ids[0])
-      %>
+      <% other_user = chat.other_user(user) %>
       <% if other_user.photo.key %>
         <%= cl_image_tag other_user.photo.key, crop: :thumb, class: "rounded-circle avatar" %>
       <% else %>
