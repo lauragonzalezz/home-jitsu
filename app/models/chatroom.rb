@@ -1,8 +1,4 @@
 class Chatroom < ApplicationRecord
-  # The members are now user_a/user_b. The name column is kept until the next
-  # release drops it, so ignore it to make sure nothing still reads it.
-  self.ignored_columns += [ "name" ]
-
   # A one-to-one conversation. Members are stored ordered (user_a_id <
   # user_b_id) so a pair has exactly one room, enforced by a unique index and a
   # check constraint.
