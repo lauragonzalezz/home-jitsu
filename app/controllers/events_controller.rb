@@ -55,16 +55,12 @@ class EventsController < ApplicationController
 
   def show
     authorize @event
-    @confirmed_guests = Guest.select { |guest| guest.event_id == @event.id && guest.status == "Accept" }
-    @pending_guests = Guest.select { |guest| guest.event_id == @event.id && guest.status == "Pending" }
-    @invited_guests = Guest.select { |guest| guest.event_id == @event.id && guest.status == "Invited" }
-    @include_guest = [ @event.host_id ]
-    @confirmed_guests.each { |guest| @include_guest << guest.guest_id }
-    @pending_guests.each { |guest| @include_guest << guest.guest_id }
-    @invited_guests.each { |guest| @include_guest << guest.guest_id }
-    @confirmed_guests_ids = @confirmed_guests.map { |guest| guest.guest_id }
-    @pending_guests_ids = @pending_guests.map { |guest| guest.guest_id }
-    @invited_guests_ids = @invited_guests.map { |guest| guest.guest_id }
+    guests = @event.guests.includes(guest: { photo_attachment: :blob }).order(:id).to_a
+    @confirmed_guests = guests.select { |guest| guest.status == "Accept" }
+    @pending_guests = guests.select { |guest| guest.status == "Pending" }
+    # The current user's RSVP decides which action they see. A user can hold
+    # several (a rejected request, then a new one), and the latest is current.
+    @current_guest = guests.select { |guest| guest.guest_id == current_user.id }.last
     @markers = [
       {
         lat: @event.latitude,
@@ -78,10 +74,9 @@ class EventsController < ApplicationController
 
   def my_events
     authorize @user
-    @joined_events = Guest.select { |guest| guest.guest_id == current_user.id && guest.status == "Accept" }
-    @invited_events = Guest.select { |guest| guest.guest_id == current_user.id && guest.status == "Invited" }
-    @events = Event.select { |event| event.host_id == current_user.id }
-    upcoming, past = @events.sort_by(&:date).partition { |a| a.date.future? }
+    @joined_events = current_user.events.accepted.includes(:event)
+    @invited_events = current_user.events.invited.includes(:event)
+    upcoming, past = current_user.hosted_events.order(:date).partition { |event| event.date.future? }
     @sorted = [ [ *upcoming ], [ *past.reverse ] ]
   end
 
