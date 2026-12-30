@@ -36,6 +36,43 @@ class User < ApplicationRecord
   # coordinates (the autocomplete fills them in; typing by hand clears them).
   after_validation :geocode, if: -> { will_save_change_to_address? && (latitude.blank? || longitude.blank?) }
 
+  # Partner search filters from the advanced search form. Each one is skipped
+  # when its param is blank; numbers go through to_i as the form sends text.
+  RANGE_FILTERS = {
+    weight: %i[minweight maxweight],
+    height: %i[minheight maxheight],
+    years_of_experience: %i[minyears maxyears]
+  }.freeze
+  EXACT_FILTERS = %i[belt training_style gender].freeze
+
+  def self.filter_by(filters)
+    users = all
+    if filters[:name].present?
+      users = users.where("LOWER(users.first_name) = :name OR LOWER(users.last_name) = :name",
+                          name: filters[:name].downcase)
+    end
+    RANGE_FILTERS.each do |column, (min, max)|
+      users = users.where(column => filters[min].to_i..) if filters[min].present?
+      users = users.where(column => ..filters[max].to_i) if filters[max].present?
+    end
+    EXACT_FILTERS.each do |column|
+      users = users.where(column => filters[column]) if filters[column].present?
+    end
+    users
+  end
+
+  # Loads each user's average review rating in the same query (nil when they
+  # have no reviews), so lists can show and sort by it without one query per
+  # user. Keeps any select already on the relation, e.g. geocoder's distance.
+  scope :with_average_rating, -> {
+    relation = all.select_values.empty? ? select(arel_table[Arel.star]) : all
+    relation.select("(SELECT AVG(reviews.rating) FROM reviews WHERE reviews.user_id = users.id) AS average_rating")
+  }
+
+  def average_rating
+    has_attribute?(:average_rating) ? self[:average_rating] : reviews.average(:rating)
+  end
+
   def distance_to(geolocation)
     Geocoder::Calculations.distance_between(geolocation, [ latitude, longitude ])
   end

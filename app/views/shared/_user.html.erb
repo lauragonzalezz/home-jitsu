@@ -7,8 +7,8 @@
     <% end %>
     <%= render "shared/user_summary", user: user %>
     <div>
-      <% if user.reviews.exists? %>
-        <%= render "shared/stars", average_rating: user.reviews.average(:rating).round(2) %>
+      <% if (average_rating = user.average_rating) %>
+        <%= render "shared/stars", average_rating: average_rating.round(2) %>
       <% end %>
       <% if user_signed_in? && !current_user.latitude.nil? && !user.latitude.nil? %>
         <small class="text-end">

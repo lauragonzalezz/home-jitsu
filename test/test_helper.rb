@@ -35,6 +35,14 @@ class ActiveSupport::TestCase
       email: "lookalike-#{user.id}@example.com", password: "password123"
     ))
   end
+
+  # The SQL statements run inside the block, for asserting on query shape/count.
+  def capture_sql(&block)
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record", &block)
+    queries
+  end
 end
 
 class ActionDispatch::IntegrationTest
