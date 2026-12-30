@@ -112,4 +112,93 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Invited events"
     assert_select "a.card-box[href=?]", event_path(events(:closed_mat))
   end
+
+  test "show lists only this event's accepted guests as attendees" do
+    # A guest accepted at another event must not leak into open_mat's list.
+    Guest.create!(event: events(:closed_mat), guest: create_lookalike_of(users(:alice)), status: "Accept")
+
+    get event_path(events(:open_mat))
+    assert_response :success
+
+    assert_select ".attendee-list h2", text: "1 Attendee"
+    assert_select "#attendee-list", text: /Carol/
+    assert_select "#attendee-list", text: /Bob/, count: 0
+    assert_no_match "Look", css_select("#attendee-list").text
+  end
+
+  test "show lists pending requests for the host" do
+    get event_path(events(:open_mat))
+
+    assert_select "h2", text: "Users that want to join your event"
+    assert_select "button[aria-label=?]", "Accept Bob"
+    assert_select "button[aria-label=?]", "Reject Bob"
+  end
+
+  test "show offers an invited guest the choice to go or not" do
+    carol = users(:carol)
+    Guest.create!(event: events(:closed_mat), guest: carol, status: "Invited")
+    sign_in carol
+    get event_path(events(:closed_mat))
+
+    assert_select "button", text: "I'm going"
+    assert_select "button", text: "Can't make it"
+    assert_select "button", text: "Join event", count: 0
+  end
+
+  test "show lets a pending guest withdraw" do
+    sign_in users(:bob)
+    get event_path(events(:open_mat))
+
+    assert_select "a", text: "Decided not to show"
+    assert_select "button", text: "Join event", count: 0
+  end
+
+  test "show lets an accepted guest withdraw" do
+    sign_in users(:carol)
+    get event_path(events(:open_mat))
+
+    assert_select "a", text: "Decided not to show"
+    assert_select "button", text: "Join event", count: 0
+  end
+
+  test "show lets a rejected guest ask to join again" do
+    guests(:bob_pending).update!(status: "Reject")
+    sign_in users(:bob)
+    get event_path(events(:open_mat))
+
+    assert_select "button", text: "Join event"
+    assert_select "a", text: "Decided not to show", count: 0
+  end
+
+  test "my_events lists only the user's own hosted, joined and past events" do
+    # carol's accepted spot at open_mat is hers, not alice's.
+    get my_events_path
+    assert_response :success
+
+    assert_select "h2", text: "Active events"
+    assert_select "a.card-box[href=?]", event_path(events(:open_mat))
+    assert_select ".past-events a.card-box[href=?]", event_path(events(:past_mat))
+    # bob hosts closed_mat; alice has no guest record anywhere.
+    assert_select "a.card-box[href=?]", event_path(events(:closed_mat)), count: 0
+    assert_select "h2", text: "Joined events", count: 0
+  end
+
+  test "show and my_events never load the whole guests or events table" do
+    queries = capture_sql do
+      get event_path(events(:open_mat))
+      get my_events_path
+    end
+
+    unscoped = queries.grep(/FROM "(guests|events)"/).grep_v(/WHERE/)
+    assert_empty unscoped, "Expected every guests/events query to be filtered"
+  end
+
+  private
+
+  def capture_sql(&block)
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record", &block)
+    queries
+  end
 end
