@@ -192,13 +192,4 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     unscoped = queries.grep(/FROM "(guests|events)"/).grep_v(/WHERE/)
     assert_empty unscoped, "Expected every guests/events query to be filtered"
   end
-
-  private
-
-  def capture_sql(&block)
-    queries = []
-    callback = ->(*, payload) { queries << payload[:sql] }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record", &block)
-    queries
-  end
 end

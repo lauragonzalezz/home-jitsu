@@ -55,6 +55,95 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     refute_partner_listed @bob
   end
 
+  test "name filter matches a first or last name, ignoring case" do
+    get users_path(name: "costa")
+    assert_partner_listed @bob
+    refute_partner_listed @carol
+
+    get users_path(name: "CAROL")
+    assert_partner_listed @carol
+    refute_partner_listed @bob
+  end
+
+  test "maximum weight filter excludes heavier partners" do
+    get users_path(maxweight: 70)
+    assert_partner_listed @carol
+    refute_partner_listed @bob
+  end
+
+  test "height filters keep partners inside the range" do
+    get users_path(minheight: 170)
+    assert_partner_listed @bob
+    refute_partner_listed @carol
+
+    get users_path(maxheight: 170)
+    assert_partner_listed @carol
+    refute_partner_listed @bob
+  end
+
+  test "years of experience filters keep partners inside the range" do
+    get users_path(minyears: 2)
+    assert_partner_listed @bob
+    refute_partner_listed @carol
+
+    get users_path(maxyears: 2)
+    assert_partner_listed @carol
+    refute_partner_listed @bob
+  end
+
+  test "gender filter narrows the list" do
+    get users_path(gender: "Female")
+    assert_partner_listed @carol
+    refute_partner_listed @bob
+  end
+
+  test "filters combine with each other and with an address query" do
+    get users_path(query: "Boston, MA", gender: "Female", maxweight: 60)
+    assert_partner_listed @carol
+    refute_partner_listed @bob
+
+    get users_path(query: "Boston, MA", gender: "Female", minweight: 60)
+    assert_select ".empty-state", 1
+  end
+
+  test "partner cards show each partner's average rating" do
+    Review.create!(user: @carol, writer: @bob, content: "Fine.", rating: 2)
+    Review.create!(user: @carol, writer: @alice, content: "Good.", rating: 3)
+
+    get users_path
+    assert_select "a.card-box[href=?] [aria-label=?]", user_path(@bob), "Rated 4.0 out of 5"
+    assert_select "a.card-box[href=?] [aria-label=?]", user_path(@carol), "Rated 2.5 out of 5"
+  end
+
+  test "filters run in SQL, so only matching users are loaded" do
+    loaded = []
+    callback = ->(*, payload) { loaded << payload[:record_count] if payload[:class_name] == "User" }
+    ActiveSupport::Notifications.subscribed(callback, "instantiation.active_record") do
+      get users_path(belt: "Purple")
+    end
+
+    # Alice herself (the signed-in user) and Bob, the only purple belt.
+    assert_operator loaded.sum, :<=, 2
+    assert_partner_listed @bob
+  end
+
+  test "the partner list runs the same number of queries however many partners it shows" do
+    get users_path # warm up caches so both runs below compare like for like
+    few = capture_sql { get users_path(sort: "rating_desc") }.size
+
+    3.times do |i|
+      partner = User.create!(users(:carol).attributes.slice(
+        "weight", "height", "belt", "years_of_experience", "address",
+        "gender", "training_style", "latitude", "longitude"
+      ).merge(first_name: "Extra#{i}", last_name: "Partner",
+              email: "extra#{i}@example.com", password: "password123"))
+      Review.create!(user: partner, writer: @bob, content: "Ok.", rating: 3)
+    end
+    many = capture_sql { get users_path(sort: "rating_desc") }.size
+
+    assert_equal few, many, "Expected no per-partner queries on the partner list"
+  end
+
   test "address query geocodes and lists nearby partners" do
     # The test geocoder stub resolves any query to Boston, where the fixtures sit.
     get users_path(query: "Boston, MA")
